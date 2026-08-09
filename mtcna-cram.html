@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MTCNA//CRAM — Belajar Kilat MikroTik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0F1C;
+    --bg-alt:#070B14;
+    --panel:#111826;
+    --panel-alt:#0D1420;
+    --line:#1F2A3D;
+    --line-soft:#161F30;
+    --text:#E7ECF5;
+    --text-dim:#7C8AA3;
+    --text-faint:#4C5872;
+    --green:#3DDC84;
+    --green-dim:#1C3A2C;
+    --amber:#FFB020;
+    --amber-dim:#3A2E10;
+    --red:#FF5A5A;
+    --red-dim:#3A1B1B;
+    --cyan:#37E6E6;
+    --mono:'IBM Plex Mono', ui-monospace, monospace;
+    --sans:'IBM Plex Sans', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(55,230,230,0.05), transparent 40%),
+      radial-gradient(circle at 85% 10%, rgba(61,220,132,0.04), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding:18px 18px 60px;
+  }
+  ::selection{background:var(--cyan); color:#04201f;}
+  a{color:var(--cyan);}
+
+  .wrap{max-width:980px;margin:0 auto;}
+
+  /* ---------- Terminal header ---------- */
+  .term{
+    background:var(--panel-alt);
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:16px;
+  }
+  .term-bar{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 12px;
+    background:var(--bg-alt);
+    border-bottom:1px solid var(--line);
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-faint);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--line);}
+  .term-bar .clock{margin-left:auto;color:var(--text-dim);}
+  .term-body{padding:18px 20px 16px;}
+  .term-title{
+    font-family:var(--mono);
+    font-size:clamp(22px,5vw,32px);
+    font-weight:700;
+    letter-spacing:0.5px;
+    margin:0;
+    color:var(--text);
+  }
+  .term-title .slash{color:var(--cyan);}
+  .cursor{display:inline-block;width:10px;height:1.1em;background:var(--green);vertical-align:-3px;margin-left:4px;animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .motd{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--text-dim);
+    margin:6px 0 0;
+    line-height:1.6;
+  }
+  .motd .ok{color:var(--green);}
+
+  /* ---------- Port strip (signature element) ---------- */
+  .portstrip{
+    display:grid;
+    grid-template-columns:repeat(12,1fr);
+    gap:4px;
+    padding:0 20px 18px;
+  }
+  .port{
+    background:var(--bg-alt);
+    border:1px solid var(--line);
+    border-radius:5px;
+    padding:6px 2px 5px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .2s, background .2s;
+    user-select:none;
+  }
+  .port:hover{border-color:var(--text-faint);}
+  .port .num{
+    font-family:var(--mono);
+    font-size:10px;
+    color:var(--text-faint);
+    display:block;
+  }
+  .port .led{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--line);
+    margin:4px auto 0;
+    transition:background .25s, box-shadow .25s;
+  }
+  .port.idle .led{background:#2A3549;}
+  .port.warn .led{background:var(--amber); box-shadow:0 0 6px rgba(255,176,32,.7);}
+  .port.good .led{background:var(--green); box-shadow:0 0 6px rgba(61,220,132,.8);}
+  .port.active{border-color:var(--cyan);}
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    display:flex;flex-wrap:wrap;gap:6px;
+    margin-bottom:16px;
+  }
+  .tab{
+    font-family:var(--mono);
+    font-size:12.5px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    padding:9px 14px;
+    border-radius:7px;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .tab:hover{color:var(--text); border-color:var(--text-faint);}
+  .tab.on{
+    background:var(--green-dim);
+    border-color:var(--green);
+    color:var(--green);
+  }
+
+  /* ---------- Panel ---------- */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px;
+    min-height:340px;
+  }
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  select, button.btn{
+    font-family:var(--mono);
+    font-size:12.5px;
+    background:var(--bg-alt);
+    color:var(--text);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:8px 12px;
+    cursor:pointer;
+  }
+  select:focus, button:focus-visible{outline:2px solid var(--cyan); outline-offset:1px;}
+  button.btn:hover{border-color:var(--text-faint);}
+  button.btn.primary{background:var(--green-dim); border-color:var(--green); color:var(--green); font-weight:600;}
+  button.btn.primary:hover{background:#194129;}
+  button.btn:disabled{opacity:.35; cursor:not-allowed;}
+  .hint{font-family:var(--mono); font-size:11.5px; color:var(--text-faint);}
+
+  .eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:1px; text-transform:uppercase;
+    color:var(--cyan); margin:0 0 8px;
+  }
+  h2.title{margin:0 0 4px; font-family:var(--mono); font-size:19px;}
+  p.lead{color:var(--text-dim); font-size:14px; line-height:1.6; margin:0 0 18px;}
+
+  .home-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:6px;}
+  .home-card{
+    border:1px solid var(--line); background:var(--bg-alt); border-radius:9px;
+    padding:16px; cursor:pointer; transition:.15s;
+  }
+  .home-card:hover{border-color:var(--cyan);}
+  .home-card .hc-num{font-family:var(--mono); color:var(--text-faint); font-size:11px;}
+  .home-card .hc-title{font-family:var(--mono); font-weight:600; font-size:14.5px; margin:4px 0 6px;}
+  .home-card .hc-desc{font-size:12.5px; color:var(--text-dim); line-height:1.5;}
+
+  /* ---------- Flashcard ---------- */
+  .flashzone{margin-top:18px; display:flex; flex-direction:column; align-items:center;}
+  .card3d{
+    width:100%; max-width:640px; height:280px;
+    perspective:1200px;
+  }
+  .card-inner{
+    position:relative; width:100%; height:100%;
+    transform-style:preserve-3d; transition:transform .5s cubic-bezier(.2,.8,.2,1);
+    cursor:pointer;
+  }
+  .card-inner.flipped{transform:rotateY(180deg);}
+  .card-face{
+    position:absolute; inset:0; backface-visibility:hidden;
+    border:1px solid var(--line); border-radius:12px;
+    background:var(--bg-alt);
+    padding:22px; display:flex; flex-direction:column; justify-content:center;
+  }
+  .card-face.back{transform:rotateY(180deg); background:#0F1B15; border-color:var(--green);}
+  .card-tag{font-family:var(--mono); font-size:10.5px; color:var(--cyan); text-transform:uppercase; margin-bottom:10px;}
+  .card-q{font-size:16.5px; line-height:1.55; font-weight:500;}
+  .card-a{font-size:15px; line-height:1.6; color:var(--green); font-weight:600; margin-bottom:8px;}
+  .card-e{font-size:13px; line-height:1.6; color:var(--text-dim);}
+  .flash-nav{display:flex; gap:10px; align-items:center; margin-top:16px;}
+  .flash-idx{font-family:var(--mono); font-size:12px; color:var(--text-faint);}
+
+  /* ---------- Quiz ---------- */
+  .qhead{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+  .qtag{font-family:var(--mono); font-size:11px; color:var(--cyan); text-transform:uppercase;}
+  .qtext{font-size:17px; line-height:1.55; font-weight:500; margin:6px 0 18px;}
+  .opts{display:flex; flex-direction:column; gap:8px;}
+  .opt{
+    text-align:left; border:1px solid var(--line); background:var(--bg-alt);
+    color:var(--text); border-radius:8px; padding:12px 14px; font-size:14px;
+    cursor:pointer; font-family:var(--sans); transition:.15s; line-height:1.4;
+  }
+  .opt:hover:not(:disabled){border-color:var(--text-faint);}
+  .opt .k{font-family:var(--mono); color:var(--text-faint); margin-right:8px;}
+  .opt.correct{background:var(--green-dim); border-color:var(--green);}
+  .opt.wrong{background:var(--red-dim); border-color:var(--red);}
+  .opt:disabled{cursor:default;}
+  .explain{
+    margin-top:14px; padding:12px 14px; border-radius:8px;
+    background:var(--bg-alt); border:1px solid var(--line-soft);
+    font-size:13px; color:var(--text-dim); line-height:1.6;
+  }
+  .explain b{color:var(--text);}
+  .qfoot{display:flex; justify-content:space-between; align-items:center; margin-top:18px; flex-wrap:wrap; gap:10px;}
+  .statbar{display:flex; gap:16px; font-family:var(--mono); font-size:12px; color:var(--text-dim);}
+  .statbar b{color:var(--text);}
+
+  /* ---------- Exam result ---------- */
+  .result{text-align:center; padding:30px 10px;}
+  .result .score{font-family:var(--mono); font-size:52px; font-weight:700;}
+  .result .score.pass{color:var(--green);}
+  .result .score.fail{color:var(--red);}
+  .result .sub{color:var(--text-dim); margin-top:4px; font-size:13.5px;}
+
+  /* ---------- Cheat sheet ---------- */
+  .cheat-sec{margin-bottom:22px;}
+  .cheat-sec h3{font-family:var(--mono); font-size:13.5px; color:var(--cyan); text-transform:uppercase; letter-spacing:.5px; border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:10px;}
+  table.cheat{width:100%; border-collapse:collapse; font-size:13px;}
+  table.cheat th, table.cheat td{text-align:left; padding:7px 10px; border-bottom:1px solid var(--line-soft);}
+  table.cheat th{color:var(--text-faint); font-family:var(--mono); font-size:11px; text-transform:uppercase; font-weight:500;}
+  table.cheat td{color:var(--text-dim);}
+  table.cheat td.k{color:var(--text); font-family:var(--mono); white-space:nowrap;}
+
+  footer{
+    max-width:980px; margin:22px auto 0; text-align:center;
+    font-family:var(--mono); font-size:11px; color:var(--text-faint);
+  }
+
+  @media (max-width:640px){
+    body{padding:12px 10px 50px;}
+    .term-body{padding:14px 14px 12px;}
+    .portstrip{grid-template-columns:repeat(6,1fr); row-gap:6px; padding:0 14px 14px;}
+    .panel{padding:16px;}
+    .card3d{height:340px;}
+    .tabs{gap:5px;}
+    .tab{padding:8px 10px; font-size:11.5px; flex:1 1 auto; text-align:center;}
+    .home-grid{grid-template-columns:1fr 1fr;}
+    .qtext{font-size:15.5px;}
+    .opt{font-size:13.5px; padding:11px 12px;}
+    .qfoot{flex-direction:column; align-items:stretch;}
+    .qfoot .btn.primary{width:100%;}
+    select{width:100%;}
+    .row{width:100%;}
+    table.cheat{font-size:12px;}
+    .statbar{gap:10px; font-size:11px;}
+    select, .opt{font-size:16px;}
+    .flash-nav{width:100%; justify-content:space-between;}
+    .flash-nav .btn{flex:0 0 auto;}
+  }
+  @media (max-width:400px){
+    .portstrip{grid-template-columns:repeat(4,1fr);}
+    .home-grid{grid-template-columns:1fr;}
+    .term-title{font-size:20px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .cursor{animation:none;}
+    .card-inner{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="term">
+    <div class="term-bar">
+      <span class="dot" style="background:var(--red)"></span>
+      <span class="dot" style="background:var(--amber)"></span>
+      <span class="dot" style="background:var(--green)"></span>
+      <span>admin@mtcna-lab: ~</span>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+    <div class="term-body">
+      <h1 class="term-title"><span class="slash">//</span>MTCNA CRAM<span class="cursor"></span></h1>
+      <p class="motd">ujian besok? <span class="ok">status: siap ngebut.</span> 12 modul, mode flashcard / quiz / mock exam 25 soal (format asli). klik port di bawah buat lompat ke modul.</p>
+    </div>
+    <div class="portstrip" id="portstrip"></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-mode="home">Ringkasan</button>
+    <button class="tab" data-mode="flash">Flashcard</button>
+    <button class="tab" data-mode="quiz">Quiz per Modul</button>
+    <button class="tab" data-mode="exam">Mock Exam (25 soal)</button>
+    <button class="tab" data-mode="cheat">Cheat Sheet</button>
+  </div>
+
+  <div class="panel" id="panel"></div>
+
+  <div class="row" style="margin-top:14px; justify-content:space-between;">
+    <span class="hint">progres tersimpan selama tab ini terbuka — reload = mulai ulang.</span>
+    <button class="btn" id="resetBtn">reset progres</button>
+  </div>
+</div>
+
+<footer>dibuat buat belajar cepat MTCNA — bebas dipakai &amp; dibagikan siapa saja.</footer>
+
+<script>
+/* ============ DATA ============ */
+const MODULES = [
+  {n:1, name:"Intro & Lisensi"},
+  {n:2, name:"RouterOS Software"},
+  {n:3, name:"Tools Manajemen"},
+  {n:4, name:"RouterBOARD HW"},
+  {n:5, name:"Konfigurasi Dasar"},
+  {n:6, name:"Bridging"},
+  {n:7, name:"Routing"},
+  {n:8, name:"Wireless"},
+  {n:9, name:"Firewall"},
+  {n:10, name:"QoS"},
+  {n:11, name:"Tunnels"},
+  {n:12, name:"Tools & Misc"},
+];
+
+const DATA = [
+// Modul 1
+{m:1,q:"RouterOS adalah sistem operasi berbasis apa?",o:["Linux kernel","Windows NT","BSD murni tanpa modifikasi","Android"],a:0,e:"RouterOS dibangun di atas Linux kernel yang dimodifikasi MikroTik untuk fungsi routing/networking."},
+{m:1,q:"Berapa lama masa aktif Trial License (Level 0) RouterOS?",o:["24 jam","7 hari","30 hari","Selamanya"],a:0,e:"Trial/demo Level 0 hanya aktif 24 jam sejak instalasi pertama."},
+{m:1,q:"Apa perbedaan utama RouterBOARD dan RouterOS?",o:["RouterBOARD = hardware, RouterOS = software","Keduanya sama saja","RouterBOARD hanya untuk wireless","RouterOS adalah merk hardware"],a:0,e:"RouterBOARD adalah lini hardware MikroTik, RouterOS adalah OS yang berjalan di atasnya (atau di PC biasa)."},
+{m:1,q:"Level lisensi RouterOS manakah yang membolehkan mode Wireless Access Point?",o:["Level 4 ke atas","Level 1 saja","Level 0","Semua level termasuk trial"],a:0,e:"Level 0 (trial) dan Level 1 (demo) tidak mendukung mode AP; minimal Level 4 dibutuhkan."},
+{m:1,q:"Software ID pada RouterOS digunakan untuk?",o:["Membeli & meng-upgrade lisensi","Nama hostname router","ID interface ethernet","Nomor seri kabel UTP"],a:0,e:"Software ID unik per instalasi dipakai saat membeli/upgrade key lisensi di akun MikroTik."},
+{m:1,q:"Manakah yang BUKAN termasuk fungsi umum RouterOS?",o:["Text editor dokumen perkantoran","Firewall","Bandwidth management","Wireless Access Point"],a:0,e:"RouterOS fokus pada fungsi jaringan (routing, firewall, QoS, wireless, VPN dll), bukan aplikasi office."},
+// Modul 2
+{m:2,q:"Apa fungsi utama Netinstall?",o:["Install ulang RouterOS lewat jaringan","Update antivirus router","Konfigurasi wireless jarak jauh","Backup file .backup"],a:0,e:"Netinstall memungkinkan install/reinstall RouterOS ke RouterBOARD atau x86 lewat jaringan, berguna juga untuk recovery."},
+{m:2,q:"File paket upgrade RouterOS berekstensi?",o:[".npk",".exe",".iso",".backup"],a:0,e:"Package RouterOS berekstensi .npk yang diupload lalu router di-reboot untuk menerapkannya."},
+{m:2,q:"Untuk menonaktifkan fitur tertentu (misal wireless) tanpa uninstall, kita mengatur?",o:["Package enable/disable lalu reboot","Firewall rule","User group","IP DNS"],a:0,e:"Package bisa di-disable (nonaktif setelah reboot) tanpa dihapus, menghemat resource."},
+{m:2,q:"Apa yang dibutuhkan saat downgrade RouterOS ke versi lebih lama?",o:["File .npk versi lama diupload lebih dulu","Tidak perlu apa-apa","Beli lisensi baru","Ganti RouterBOARD"],a:0,e:"Downgrade membutuhkan file .npk versi lama diupload sebelum menjalankan perintah downgrade & reboot."},
+{m:2,q:"Bootloader firmware pada RouterBOARD disebut?",o:["RouterBOOT","GRUB","BIOS Legacy","U-Boot generik"],a:0,e:"RouterBOOT adalah firmware bootloader khas RouterBOARD, mirip fungsi BIOS pada PC."},
+{m:2,q:"Perintah CLI untuk melihat daftar package terinstall adalah?",o:["/system package print","/system resource print","/interface print","/ip package list"],a:0,e:"/system package print menampilkan daftar paket beserta status enable/disable dan versinya."},
+// Modul 3
+{m:3,q:"Winbox terhubung ke router menggunakan port default?",o:["TCP 8291","TCP 80","TCP 23","TCP 22"],a:0,e:"Winbox menggunakan port TCP 8291 secara default untuk komunikasi dengan RouterOS."},
+{m:3,q:"WebFig diakses melalui?",o:["Browser via HTTP/HTTPS","Aplikasi desktop khusus Windows","Kabel serial saja","SSH only"],a:0,e:"WebFig adalah antarmuka konfigurasi berbasis web yang diakses lewat browser ke IP router."},
+{m:3,q:"Fitur apa yang membatalkan perubahan konfigurasi bila koneksi remote terputus sebelum dikonfirmasi?",o:["Safe Mode","Fast Path","Bridge Fast Forward","Netwatch"],a:0,e:"Safe Mode (Ctrl+X di terminal / tombol di Winbox) rollback perubahan yang belum dikonfirmasi bila sesi terputus."},
+{m:3,q:"MAC-Telnet berguna untuk?",o:["Akses router via MAC address saat IP belum dikonfigurasi","Mengganti MAC address interface","Melihat tabel routing","Membuat VLAN"],a:0,e:"MAC-Telnet memakai MAC address (dalam broadcast domain yang sama) untuk mengakses router tanpa perlu IP address."},
+{m:3,q:"Manakah metode akses CLI RouterOS yang valid?",o:["Serial console, Telnet, SSH","Hanya Winbox","Hanya WebFig","Bluetooth"],a:0,e:"CLI dapat diakses lewat serial console, Telnet, SSH, atau terminal window di Winbox/WebFig."},
+{m:3,q:"Saat pertama login pada RouterOS versi baru, user biasanya diminta untuk?",o:["Mengatur/mengganti password admin","Memasukkan kode aktivasi wireless","Mengunduh Netinstall","Mereset MAC address"],a:0,e:"Versi RouterOS terbaru mewajibkan penggantian password default admin saat login pertama demi keamanan."},
+// Modul 4
+{m:4,q:"RouterBOOT pada RouterBOARD setara dengan apa pada PC?",o:["BIOS","Hard disk","RAM","NIC"],a:0,e:"RouterBOOT adalah firmware low-level yang menjalankan proses boot awal, mirip BIOS di PC."},
+{m:4,q:"Media penyimpanan OS pada kebanyakan RouterBOARD adalah?",o:["NAND Flash","HDD mekanik","Optical disc","Tape drive"],a:0,e:"RouterBOARD umumnya memakai NAND flash storage yang tertanam (onboard)."},
+{m:4,q:"Cara umum reset konfigurasi RouterBOARD ke default adalah?",o:["Tekan tombol/jumper reset saat boot","Cabut antena wireless","Ganti kabel LAN","Restart Winbox"],a:0,e:"Menahan tombol reset (atau jumper tertentu) saat power-on mengembalikan router ke konfigurasi default/none."},
+{m:4,q:"Lisensi RouterOS pada RouterBOARD tersimpan di?",o:["Board itu sendiri (tertanam)","USB eksternal wajib","Server MikroTik online real-time","Kartu SIM"],a:0,e:"Pada RouterBOARD, lisensi sudah terikat/tertanam pada board sejak pabrik."},
+{m:4,q:"Indikator LED 'ACT' pada RouterBOARD umumnya menunjukkan?",o:["Aktivitas sistem/disk","Kekuatan sinyal wireless","Suhu perangkat","Kecepatan salah satu port"],a:0,e:"LED ACT biasanya berkedip menandakan aktivitas sistem."},
+{m:4,q:"Apa keuntungan utama RouterBOARD dibanding install RouterOS di PC biasa?",o:["Ukuran kecil, hemat daya, dirancang khusus jaringan","Selalu lebih murah dalam semua kasus","Tidak butuh lisensi","Support Windows native"],a:0,e:"RouterBOARD dirancang khusus untuk networking: compact, low-power, terintegrasi dengan RouterOS."},
+// Modul 5
+{m:5,q:"Perintah CLI menambahkan IP address 192.168.1.1/24 di ether1 adalah?",o:["/ip address add address=192.168.1.1/24 interface=ether1","/ip route add address=192.168.1.1/24","/interface add ip=192.168.1.1/24","/ip dhcp-server add address=192.168.1.1/24"],a:0,e:"Sintaks yang benar memakai /ip address add dengan parameter address dan interface."},
+{m:5,q:"Default gateway ditambahkan dengan perintah?",o:["/ip route add gateway=x.x.x.x","/ip address add gateway=x.x.x.x","/ip dns add gateway=x.x.x.x","/interface add gateway=x.x.x.x"],a:0,e:"Default route (dst-address 0.0.0.0/0) menuju gateway ditambahkan lewat /ip route add."},
+{m:5,q:"Perbedaan utama backup (.backup) dan export (.rsc)?",o:["Backup file biner untuk restore di perangkat sejenis, export file script teks yang bisa diedit/dibaca","Keduanya format sama persis","Export hanya untuk firewall","Backup bisa dibuka & diedit dengan text editor"],a:0,e:"File .backup bersifat biner (device-specific), sedangkan .rsc hasil export berupa script CLI yang bisa dibaca dan diimport ulang."},
+{m:5,q:"Subnet /24 memiliki berapa IP address yang dapat digunakan host (usable)?",o:["254","256","255","252"],a:0,e:"/24 punya 256 total alamat, dikurangi network address dan broadcast address = 254 usable."},
+{m:5,q:"Menu untuk mengaktifkan router menjadi DNS caching/relay bagi client adalah?",o:["/ip dns set allow-remote-requests=yes","/ip firewall nat","/interface bridge","/ip hotspot"],a:0,e:"Mengaktifkan allow-remote-requests pada /ip dns membuat router menjawab query DNS dari client lain."},
+{m:5,q:"Perintah membuat file backup RouterOS adalah?",o:["/system backup save","/export file=backup","/ip backup create","/system export save"],a:0,e:"/system backup save membuat file .backup biner dari konfigurasi router saat ini."},
+// Modul 6
+{m:6,q:"Fungsi utama Bridge di RouterOS adalah?",o:["Menggabungkan beberapa interface jadi satu broadcast domain Layer 2","Mengatur bandwidth per user","Membuat tunnel VPN","Melakukan routing antar subnet berbeda"],a:0,e:"Bridge bekerja di Layer 2, menggabungkan interface seolah menjadi satu segmen jaringan yang sama."},
+{m:6,q:"STP (Spanning Tree Protocol) digunakan untuk?",o:["Mencegah loop pada topologi bridge redundant","Mempercepat routing","Mengenkripsi trafik wireless","Membatasi bandwidth"],a:0,e:"STP/RSTP mendeteksi loop L2 dan memblok port redundant agar tidak terjadi broadcast storm."},
+{m:6,q:"Manakah yang BUKAN state port pada STP klasik?",o:["Encrypting","Blocking","Listening","Forwarding"],a:0,e:"State STP klasik: disabled, blocking, listening, learning, forwarding — 'encrypting' bukan salah satunya."},
+{m:6,q:"Agar firewall IP bisa memfilter trafik yang di-bridge, kita perlu mengaktifkan?",o:["use-ip-firewall pada /interface bridge settings","fast-forward pada NAT","spanning-tree pada wireless","hotspot pada bridge"],a:0,e:"Secara default trafik bridged tidak melewati IP firewall; opsi use-ip-firewall mengaktifkannya."},
+{m:6,q:"Fitur loop-protect per interface berguna untuk?",o:["Mendeteksi & mematikan port penyebab loop tanpa STP","Mengamankan wireless dari brute force","Membatasi jumlah user hotspot","Mempercepat proses DHCP"],a:0,e:"Loop-protect adalah alternatif/pelengkap STP untuk mendeteksi loop pada satu port secara independen."},
+{m:6,q:"RSTP dibanding STP klasik umumnya?",o:["Konvergensi jauh lebih cepat","Tidak mendukung banyak port","Hanya untuk wireless","Tidak bisa dipakai di RouterOS"],a:0,e:"RSTP (Rapid STP) dirancang untuk waktu konvergensi yang jauh lebih cepat dibanding STP 802.1D klasik."},
+// Modul 7
+{m:7,q:"Perintah menambahkan default route ke gateway 192.168.1.254 adalah?",o:["/ip route add dst-address=0.0.0.0/0 gateway=192.168.1.254","/ip route add dst-address=192.168.1.254","/ip address add gateway=192.168.1.254","/ip dns add gateway=192.168.1.254"],a:0,e:"Default route selalu memakai dst-address 0.0.0.0/0 menuju gateway yang dituju."},
+{m:7,q:"Route dengan administrative distance lebih kecil akan?",o:["Lebih diutamakan / dipilih sebagai jalur aktif","Diabaikan router","Otomatis dihapus","Selalu jadi backup"],a:0,e:"Semakin kecil distance, semakin dipercaya/diutamakan router sebagai jalur aktif (active route)."},
+{m:7,q:"Default administrative distance untuk connected route adalah?",o:["0","1","10","110"],a:0,e:"Connected route (langsung terhubung ke interface) memiliki distance terendah yaitu 0 (static = 1)."},
+{m:7,q:"ECMP (Equal Cost Multi Path) memungkinkan?",o:["Load balancing antar beberapa gateway dengan cost sama pada satu route","Enkripsi ganda pada trafik","Membuat dua bridge sekaligus","Menggabungkan dua lisensi RouterOS"],a:0,e:"ECMP menuliskan beberapa gateway pada satu route entry untuk load balancing antar jalur yang setara."},
+{m:7,q:"Fitur 'check-gateway' pada route berguna untuk?",o:["Memantau apakah gateway masih reachable (untuk failover)","Mengubah IP gateway otomatis","Menyembunyikan gateway dari client","Mempercepat proses NAT"],a:0,e:"check-gateway (ping/arp) membuat route ditandai invalid jika gateway tidak lagi merespon, sehingga bisa failover."},
+{m:7,q:"Pada output /ip route print, flag 'A' menandakan?",o:["Route sedang aktif (active)","Route dari ARP","Route AAAA (IPv6)","Route dari administrator manual"],a:0,e:"Flag A berarti active — route inilah yang benar-benar dipakai saat ini oleh router."},
+// Modul 8
+{m:8,q:"Mode wireless yang berfungsi sebagai Access Point untuk banyak client adalah?",o:["ap-bridge","station","bridge","alignment-only"],a:0,e:"Mode ap-bridge menjadikan interface sebagai Access Point yang menerima banyak koneksi client dan mem-bridge mereka."},
+{m:8,q:"Standar keamanan wireless yang direkomendasikan dibanding WEP?",o:["WPA2 dengan AES-CCM","WEP 64-bit","Tanpa keamanan (open)","WPA-TKIP saja"],a:0,e:"WPA2-AES jauh lebih aman dibanding WEP yang mudah dibobol atau tanpa keamanan sama sekali."},
+{m:8,q:"Registration table pada wireless AP menampilkan?",o:["Daftar client yang terkoneksi beserta signal strength","Daftar IP DNS","Daftar firewall rule aktif","Daftar VLAN yang tersedia"],a:0,e:"Registration table berisi client yang sedang terasosiasi ke AP, lengkap dengan info sinyal, TX/RX rate dll."},
+{m:8,q:"Sebelum melakukan wireless scan untuk mencari AP lain, interface biasanya perlu?",o:["Dalam kondisi tidak running / koneksi terputus sementara","Dihapus dari bridge","Diaktifkan hotspot dulu","Dipasang IP static"],a:0,e:"Scan pada RouterOS menghentikan sementara fungsi normal interface; kalau sedang connect, koneksi terputus saat scan."},
+{m:8,q:"Nstreme/NV2 adalah?",o:["Protokol wireless proprietary MikroTik untuk performa lebih baik dari 802.11 standar","Standar resmi IEEE 802.11","Protokol enkripsi VPN","Format file firmware"],a:0,e:"Nstreme dan NV2 adalah protokol milik MikroTik (non-standar 802.11) dioptimalkan untuk performa point-to-point/multipoint."},
+{m:8,q:"Parameter 'distance' pada wireless berguna untuk?",o:["Menyesuaikan timeout acknowledgment sesuai jarak link","Mengatur kekuatan sinyal maksimum","Menentukan channel frekuensi","Mengatur bandwidth queue"],a:0,e:"Parameter distance menyesuaikan ACK timeout supaya link jarak jauh tidak salah dianggap gagal."},
+{m:8,q:"Manakah frekuensi yang umum dipakai wireless RouterOS?",o:["2.4GHz dan 5GHz","900MHz saja","60GHz saja","1.8GHz saja"],a:0,e:"Kartu wireless MikroTik umumnya bekerja di band 2.4GHz (b/g/n) dan/atau 5GHz (a/n/ac)."},
+// Modul 9
+{m:9,q:"Tiga chain default pada /ip firewall filter adalah?",o:["input, forward, output","allow, deny, drop","source, destination, masquerade","pre-routing, post-routing, forward"],a:0,e:"Filter chain default: input (ke router), forward (lewat router), output (dari router)."},
+{m:9,q:"Trafik yang ditujukan KE router itu sendiri (misal login Winbox) melewati chain?",o:["input","forward","output","pre-routing"],a:0,e:"Chain input menangani paket yang tujuan akhirnya adalah router itu sendiri."},
+{m:9,q:"Trafik dari client LAN menuju internet yang hanya routed lewat router masuk chain?",o:["forward","input","output","srcnat"],a:0,e:"Trafik yang di-routing melalui router tapi bukan ditujukan ke router sendiri masuk chain forward."},
+{m:9,q:"Action 'masquerade' pada NAT digunakan pada chain?",o:["srcnat","dstnat","forward","input"],a:0,e:"Masquerade adalah bentuk dynamic source NAT, dipakai di chain srcnat agar banyak IP lokal share satu IP publik."},
+{m:9,q:"Connection state yang menandakan paket pertama dari sebuah koneksi baru adalah?",o:["new","established","related","invalid"],a:0,e:"State 'new' menandai paket pembuka koneksi baru; established untuk koneksi yang sudah berjalan."},
+{m:9,q:"Urutan pemrosesan rule firewall RouterOS adalah?",o:["Top-down, berhenti di rule pertama yang match (kecuali passthrough)","Bottom-up selalu","Acak sesuai beban CPU","Berdasarkan abjad nama rule"],a:0,e:"Rule diproses berurutan dari atas; begitu ada yang match dan action-nya final, proses berhenti."},
+// Modul 10
+{m:10,q:"Simple Queue digunakan untuk?",o:["Membatasi bandwidth per IP/subnet dengan mudah","Membuat tunnel VPN","Mengatur DNS caching","Melakukan bridging antar port"],a:0,e:"Simple Queue adalah cara paling mudah membatasi upload/download suatu target IP atau subnet."},
+{m:10,q:"Sebelum bisa mengatur Queue Tree secara efektif, biasanya kita perlu?",o:["Menandai paket/koneksi dengan Mangle","Menghapus semua static route","Mematikan firewall","Mengaktifkan bridge STP"],a:0,e:"Queue Tree bekerja berdasarkan mark packet/connection yang dibuat lewat /ip firewall mangle."},
+{m:10,q:"PCQ (Per Connection Queue) berguna untuk?",o:["Membagi bandwidth otomatis merata per user/koneksi","Mengenkripsi trafik antar queue","Membuat prioritas berdasarkan waktu saja","Menghapus queue yang tidak terpakai"],a:0,e:"PCQ mengelompokkan trafik berdasarkan sub-stream (misal per IP) lalu membagi bandwidth adil secara otomatis."},
+{m:10,q:"Fitur burst pada Simple Queue memungkinkan?",o:["Bandwidth melebihi limit sementara sebelum turun ke batas normal","Bandwidth selalu unlimited","Koneksi terputus otomatis saat limit tercapai","Mengubah IP address client otomatis"],a:0,e:"Burst mengizinkan kecepatan lebih tinggi untuk periode singkat, membuat browsing terasa lebih responsif."},
+{m:10,q:"Pada skala prioritas queue RouterOS (1-8), angka manakah prioritas TERTINGGI?",o:["1","8","0","10"],a:0,e:"Skala prioritas 1-8, di mana 1 adalah prioritas tertinggi dan 8 (default) prioritas terendah."},
+{m:10,q:"Mangle rule dengan action 'mark-connection' biasanya diikuti oleh rule?",o:["mark-packet yang mereferensikan connection-mark tersebut","drop otomatis","dstnat","hotspot login"],a:0,e:"Pola umum: mark-connection dulu, lalu mark-packet berdasarkan connection-mark itu untuk efisiensi processing."},
+// Modul 11
+{m:11,q:"PPPoE umumnya digunakan untuk?",o:["Koneksi broadband ISP dengan autentikasi user/password","Bridging dua kantor lewat internet","Load balancing wireless","Monitoring bandwidth"],a:0,e:"PPPoE (PPP over Ethernet) adalah metode umum ISP untuk memberi akses internet dengan autentikasi ke pelanggan."},
+{m:11,q:"Kelemahan utama PPTP dibanding L2TP/IPsec atau SSTP?",o:["Enkripsi (MPPE) dianggap lemah/kurang aman","Tidak bisa jalan di RouterOS","Tidak mendukung autentikasi","Hanya untuk wireless"],a:0,e:"PPTP memakai MPPE yang sudah dianggap lemah secara kriptografi dibanding opsi tunnel modern lainnya."},
+{m:11,q:"L2TP sering dikombinasikan dengan protokol lain untuk keamanan, yaitu?",o:["IPsec","SSTP","EoIP","Nstreme"],a:0,e:"L2TP sendiri tidak native mengenkripsi data, sehingga sering dipadukan dengan IPsec (L2TP/IPsec)."},
+{m:11,q:"EoIP (Ethernet over IP) berguna untuk?",o:["Bridging jaringan Layer 2 melalui jaringan Layer 3/internet","Mengenkripsi trafik HTTP","Mengatur bandwidth per user","Autentikasi hotspot"],a:0,e:"EoIP adalah tunnel proprietary MikroTik yang membungkus frame Ethernet agar bisa dikirim lewat jaringan IP, seolah satu segmen L2."},
+{m:11,q:"Keunggulan SSTP terkait firewall/NAT adalah?",o:["Berjalan di atas HTTPS (TCP 443) sehingga mudah tembus firewall ketat","Tidak butuh autentikasi sama sekali","Selalu lebih cepat dari semua tunnel lain","Tidak bisa dienkripsi"],a:0,e:"Karena memakai port 443 seperti trafik HTTPS biasa, SSTP cenderung lebih mudah melewati firewall/proxy ketat."},
+{m:11,q:"IPsec pada dasarnya berfungsi untuk?",o:["Mengamankan trafik IP dengan enkripsi & autentikasi","Membagi bandwidth otomatis","Menghubungkan dua bridge tanpa IP","Menyediakan DHCP server"],a:0,e:"IPsec adalah suite protokol keamanan untuk mengenkripsi dan mengautentikasi trafik IP, mode transport atau tunnel."},
+// Modul 12
+{m:12,q:"Hotspot pada RouterOS umumnya berfungsi sebagai?",o:["Captive portal untuk autentikasi user sebelum akses internet","Load balancer routing","Firewall bawaan wireless","DNS server otomatis"],a:0,e:"Hotspot menampilkan halaman login (captive portal) sebelum user diizinkan akses internet, umum di kafe/warnet."},
+{m:12,q:"SNMP digunakan untuk?",o:["Monitoring perangkat jaringan dari sistem manajemen (NMS)","Autentikasi wireless","Membuat VPN tunnel","Load balancing"],a:0,e:"SNMP memungkinkan software monitoring eksternal mengambil data status/statistik dari router."},
+{m:12,q:"Tool Torch pada RouterOS digunakan untuk?",o:["Memonitor trafik real-time per interface berdasarkan protokol/IP","Mengatur ulang lisensi","Mem-backup konfigurasi","Membuat bridge baru"],a:0,e:"Torch menampilkan trafik yang sedang lewat suatu interface secara real-time, berguna untuk troubleshooting."},
+{m:12,q:"Fitur Netwatch berguna untuk?",o:["Memonitor status up/down suatu host via ping berkala dan menjalankan script","Mengganti password otomatis","Membatasi bandwidth hotspot","Meng-upgrade RouterOS otomatis"],a:0,e:"Netwatch memeriksa keberadaan host secara periodik dan bisa memicu script saat statusnya berubah (up/down)."},
+{m:12,q:"Fitur Graphing (/tool graphing) menyimpan data dalam bentuk?",o:["Grafik historis penggunaan resource/trafik (mirip RRD)","Text log biasa saja","File .backup","Peta topologi jaringan"],a:0,e:"Graphing membuat grafik historis (interface traffic, CPU, dll) yang bisa diakses lewat web."},
+{m:12,q:"Log RouterOS bisa diarahkan ke tujuan mana saja?",o:["Memory, disk, email, atau remote syslog","Hanya layar console","Hanya file backup","Hanya USB eksternal"],a:0,e:"Action logging fleksibel: bisa disimpan di memory, disk, dikirim email, atau ke syslog server remote."},
+];
+
+/* ============ STATE ============ */
+const state = {
+  mode:'home',
+  modFilter:'all',
+  flashList:[], flashIdx:0, flashFlipped:false,
+  quizPool:[], quizIdx:0, quizScore:0, quizAnswered:false,
+  streak:0, bestStreak:0,
+  examPool:[], examIdx:0, examScore:0, examAnswered:false, examRunning:false,
+  examSeconds:3600, examTimerId:null,
+  modStats:{}, // {1:{attempted:0,correct:0}, ...}
+};
+MODULES.forEach(m=>state.modStats[m.n]={attempted:0,correct:0});
+
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function byModule(n){ return DATA.filter(d=>d.m===n); }
+function shuffleQuestion(item){
+  const order = shuffle([0,1,2,3]);
+  const o = order.map(i=>item.o[i]);
+  const a = order.indexOf(item.a);
+  return Object.assign({}, item, {o, a});
+}
+function shuffleAll(list){ return shuffle(list).map(shuffleQuestion); }
+
+/* ============ PORT STRIP ============ */
+function renderPorts(){
+  const el = document.getElementById('portstrip');
+  el.innerHTML = MODULES.map(m=>{
+    const st = state.modStats[m.n];
+    let cls='idle';
+    if(st.attempted>0){ cls = (st.correct===st.attempted) ? 'good' : 'warn'; }
+    const activeCls = (state.modFilter==String(m.n)) ? ' active':'';
+    return `<div class="port ${cls}${activeCls}" data-mod="${m.n}" title="${m.name}">
+      <span class="num">P${String(m.n).padStart(2,'0')}</span>
+      <span class="led"></span>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.port').forEach(p=>{
+    p.addEventListener('click',()=>{
+      const n = p.getAttribute('data-mod');
+      state.modFilter = n;
+      setMode('quiz');
+    });
+  });
+}
+
+/* ============ TABS ============ */
+function setMode(mode){
+  state.mode = mode;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.mode===mode));
+  render();
+}
+document.getElementById('tabs').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab');
+  if(btn) setMode(btn.dataset.mode);
+});
+
+/* ============ RENDER ROOT ============ */
+function render(){
+  renderPorts();
+  const panel = document.getElementById('panel');
+  if(state.mode==='home') return renderHome(panel);
+  if(state.mode==='flash') return renderFlash(panel);
+  if(state.mode==='quiz') return renderQuiz(panel);
+  if(state.mode==='exam') return renderExam(panel);
+  if(state.mode==='cheat') return renderCheat(panel);
+}
+
+/* ---------- HOME ---------- */
+function renderHome(panel){
+  panel.innerHTML = `
+    <p class="eyebrow">Ringkasan</p>
+    <h2 class="title">12 modul, 72 soal, siap dipakai sekarang</h2>
+    <p class="lead">Klik salah satu modul untuk langsung mulai quiz-nya, atau pakai tab di atas buat flashcard / mock exam / cheat sheet.</p>
+    <div class="home-grid">
+      ${MODULES.map(m=>{
+        const st=state.modStats[m.n];
+        const n=byModule(m.n).length;
+        return `<div class="home-card" data-mod="${m.n}">
+          <span class="hc-num">MODUL ${String(m.n).padStart(2,'0')}</span>
+          <div class="hc-title">${m.name}</div>
+          <div class="hc-desc">${n} soal &middot; ${st.attempted>0 ? (st.correct+'/'+st.attempted+' benar') : 'belum dicoba'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+  panel.querySelectorAll('.home-card').forEach(c=>{
+    c.addEventListener('click',()=>{
+      state.modFilter = c.getAttribute('data-mod');
+      setMode('quiz');
+    });
+  });
+}
+
+/* ---------- FLASHCARD ---------- */
+function startFlash(){
+  const list = state.modFilter==='all' ? DATA : byModule(Number(state.modFilter));
+  state.flashList = shuffleAll(list);
+  state.flashIdx = 0;
+  state.flashFlipped = false;
+}
+function renderFlash(panel){
+  if(state.flashList.length===0) startFlash();
+  const item = state.flashList[state.flashIdx];
+  const modName = MODULES.find(m=>m.n===item.m).name;
+  panel.innerHTML = `
+    <p class="eyebrow">Flashcard</p>
+    <div class="row">
+      <select id="flashMod">
+        <option value="all">Semua modul</option>
+        ${MODULES.map(m=>`<option value="${m.n}" ${state.modFilter==String(m.n)?'selected':''}>Modul ${m.n} — ${m.name}</option>`).join('')}
+      </select>
+      <span class="hint">klik kartu / tekan spasi untuk membalik</span>
+    </div>
+    <div class="flashzone">
+      <div class="card3d">
+        <div class="card-inner ${state.flashFlipped?'flipped':''}" id="cardInner" tabindex="0">
+          <div class="card-face front">
+            <div class="card-tag">Modul ${item.m} — ${modName}</div>
+            <div class="card-q">${item.q}</div>
+          </div>
+          <div class="card-face back">
+            <div class="card-tag">Jawaban</div>
+            <div class="card-a">${item.o[item.a]}</div>
+            <div class="card-e">${item.e}</div>
+          </div>
+        </div>
+      </div>
+      <div class="flash-nav">
+        <button class="btn" id="flashPrev">&larr; sebelumnya</button>
+        <span class="flash-idx">${state.flashIdx+1} / ${state.flashList.length}</span>
+        <button class="btn" id="flashNext">berikutnya &rarr;</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('flashMod').addEventListener('change', e=>{
+    state.modFilter = e.target.value;
+    startFlash();
+    render();
+  });
+  const inner = document.getElementById('cardInner');
+  const flip = ()=>{ state.flashFlipped = !state.flashFlipped; render(); };
+  inner.addEventListener('click', flip);
+  inner.addEventListener('keydown', e=>{ if(e.code==='Space'){ e.preventDefault(); flip(); } });
+  document.getElementById('flashPrev').addEventListener('click', ()=>{
+    state.flashIdx = (state.flashIdx-1+state.flashList.length)%state.flashList.length;
+    state.flashFlipped=false; render();
+  });
+  document.getElementById('flashNext').addEventListener('click', ()=>{
+    state.flashIdx = (state.flashIdx+1)%state.flashList.length;
+    state.flashFlipped=false; render();
+  });
+}
+
+/* ---------- QUIZ per modul ---------- */
+function startQuiz(){
+  const base = state.modFilter==='all' ? shuffle(DATA).slice(0,12) : byModule(Number(state.modFilter));
+  state.quizPool = shuffleAll(base);
+  state.quizIdx = 0;
+  state.quizScore = 0;
+  state.quizAnswered = false;
+  state.streak = 0;
+}
+function renderQuiz(panel){
+  if(state.quizPool.length===0) startQuiz();
+  const total = state.quizPool.length;
+  if(state.quizIdx >= total){
+    const pct = Math.round((state.quizScore/total)*100);
+    panel.innerHTML = `
+      <p class="eyebrow">Quiz Selesai</p>
+      <div class="result">
+        <div class="score ${pct>=70?'pass':'fail'}">${state.quizScore}/${total}</div>
+        <div class="sub">${pct}% benar &middot; streak terbaik: ${state.bestStreak}</div>
+      </div>
+      <div class="row" style="justify-content:center;">
+        <button class="btn primary" id="quizAgain">ulangi modul ini</button>
+        <select id="quizModAfter">
+          <option value="all">Semua modul</option>
+          ${MODULES.map(m=>`<option value="${m.n}">Modul ${m.n} — ${m.name}</option>`).join('')}
+        </select>
+      </div>
+    `;
+    document.getElementById('quizAgain').addEventListener('click', ()=>{ startQuiz(); render(); });
+    document.getElementById('quizModAfter').addEventListener('change', e=>{
+      state.modFilter=e.target.value; startQuiz(); render();
+    });
+    return;
+  }
+  const item = state.quizPool[state.quizIdx];
+  const modName = MODULES.find(m=>m.n===item.m).name;
+  const letters=['A','B','C','D'];
+  panel.innerHTML = `
+    <div class="qhead">
+      <div>
+        <span class="qtag">Modul ${item.m} — ${modName}</span>
+      </div>
+      <div class="statbar">
+        <span>Skor <b>${state.quizScore}/${state.quizIdx}</b></span>
+        <span>Soal <b>${state.quizIdx+1}/${total}</b></span>
+        <span>Streak <b>${state.streak}</b></span>
+      </div>
+    </div>
+    <div class="qtext">${item.q}</div>
+    <div class="opts" id="opts">
+      ${item.o.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${letters[i]}</span>${o}</button>`).join('')}
+    </div>
+    <div id="explainSlot"></div>
+    <div class="qfoot">
+      <div class="row">
+        <select id="quizModSel">
+          <option value="all" ${state.modFilter==='all'?'selected':''}>Semua modul</option>
+          ${MODULES.map(m=>`<option value="${m.n}" ${state.modFilter==String(m.n)?'selected':''}>Modul ${m.n} — ${m.name}</option>`).join('')}
+        </select>
+      </div>
+      <button class="btn primary" id="quizNext" disabled>berikutnya &rarr;</button>
+    </div>
+  `;
+  document.getElementById('quizModSel').addEventListener('change', e=>{
+    state.modFilter = e.target.value; startQuiz(); render();
+  });
+  document.querySelectorAll('#opts .opt').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(state.quizAnswered) return;
+      state.quizAnswered = true;
+      const i = Number(b.getAttribute('data-i'));
+      const correct = i===item.a;
+      const st = state.modStats[item.m];
+      st.attempted++;
+      if(correct){ st.correct++; state.quizScore++; state.streak++; state.bestStreak=Math.max(state.bestStreak,state.streak); }
+      else{ state.streak=0; }
+      document.querySelectorAll('#opts .opt').forEach(o=>{
+        o.disabled = true;
+        const oi = Number(o.getAttribute('data-i'));
+        if(oi===item.a) o.classList.add('correct');
+        else if(oi===i) o.classList.add('wrong');
+      });
+      document.getElementById('explainSlot').innerHTML = `<div class="explain"><b>${correct?'Betul.':'Kurang tepat.'}</b> ${item.e}</div>`;
+      document.getElementById('quizNext').disabled = false;
+      renderPorts();
+    });
+  });
+  document.getElementById('quizNext').addEventListener('click', ()=>{
+    state.quizIdx++; state.quizAnswered=false; render();
+  });
+}
+
+/* ---------- MOCK EXAM ---------- */
+function startExam(){
+  state.examPool = shuffle(DATA).slice(0,25).map(shuffleQuestion);
+  state.examIdx = 0;
+  state.examScore = 0;
+  state.examAnswered = false;
+  state.examSeconds = 3600;
+  state.examRunning = true;
+  if(state.examTimerId) clearInterval(state.examTimerId);
+  state.examTimerId = setInterval(()=>{
+    state.examSeconds--;
+    if(state.examSeconds<=0){
+      clearInterval(state.examTimerId);
+      state.examRunning=false;
+      state.examIdx = state.examPool.length;
+      render();
+      return;
+    }
+    const t = document.getElementById('examTimer');
+    if(t) t.textContent = fmtTime(state.examSeconds);
+  },1000);
+}
+function fmtTime(s){
+  const m=Math.floor(s/60), sec=s%60;
+  return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+}
+function renderExam(panel){
+  if(!state.examRunning && state.examPool.length===0){
+    panel.innerHTML = `
+      <p class="eyebrow">Mock Exam</p>
+      <h2 class="title">Simulasi 25 soal, 60 menit</h2>
+      <p class="lead">Format mengikuti ujian resmi MTCNA: 25 soal acak dari semua modul, waktu 60 menit. Ambang kelulusan resmi bisa berbeda tergantung training center — cek ketentuan tempat ujianmu, tapi umumnya sekitar 18/25 (&asymp;72%).</p>
+      <button class="btn primary" id="startExamBtn">mulai mock exam</button>
+    `;
+    document.getElementById('startExamBtn').addEventListener('click', ()=>{ startExam(); render(); });
+    return;
+  }
+  const total = state.examPool.length;
+  if(state.examIdx >= total){
+    if(state.examTimerId) clearInterval(state.examTimerId);
+    const pct = Math.round((state.examScore/total)*100);
+    const passed = state.examScore>=18;
+    panel.innerHTML = `
+      <p class="eyebrow">Hasil Mock Exam</p>
+      <div class="result">
+        <div class="score ${passed?'pass':'fail'}">${state.examScore}/${total}</div>
+        <div class="sub">${pct}% &middot; ${passed?'kemungkinan lulus (&ge;18/25)':'di bawah perkiraan ambang lulus'} &middot; sisa waktu ${fmtTime(state.examSeconds)}</div>
+      </div>
+      <div class="row" style="justify-content:center;">
+        <button class="btn primary" id="examAgain">coba lagi</button>
+      </div>
+    `;
+    document.getElementById('examAgain').addEventListener('click', ()=>{
+      state.examPool=[]; state.examRunning=false; render();
+    });
+    return;
+  }
+  const item = state.examPool[state.examIdx];
+  const letters=['A','B','C','D'];
+  panel.innerHTML = `
+    <div class="qhead">
+      <span class="qtag">Soal ${state.examIdx+1} / ${total}</span>
+      <div class="statbar">
+        <span>Skor <b>${state.examScore}</b></span>
+        <span>Waktu <b id="examTimer">${fmtTime(state.examSeconds)}</b></span>
+      </div>
+    </div>
+    <div class="qtext">${item.q}</div>
+    <div class="opts" id="examOpts">
+      ${item.o.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${letters[i]}</span>${o}</button>`).join('')}
+    </div>
+    <div id="examExplainSlot"></div>
+    <div class="qfoot">
+      <span class="hint">timer terus berjalan seperti ujian asli</span>
+      <button class="btn primary" id="examNext" disabled>berikutnya &rarr;</button>
+    </div>
+  `;
+  document.querySelectorAll('#examOpts .opt').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(state.examAnswered) return;
+      state.examAnswered = true;
+      const i = Number(b.getAttribute('data-i'));
+      const correct = i===item.a;
+      if(correct) state.examScore++;
+      document.querySelectorAll('#examOpts .opt').forEach(o=>{
+        o.disabled = true;
+        const oi = Number(o.getAttribute('data-i'));
+        if(oi===item.a) o.classList.add('correct');
+        else if(oi===i) o.classList.add('wrong');
+      });
+      document.getElementById('examExplainSlot').innerHTML = `<div class="explain"><b>${correct?'Betul.':'Kurang tepat.'}</b> ${item.e}</div>`;
+      document.getElementById('examNext').disabled = false;
+    });
+  });
+  document.getElementById('examNext').addEventListener('click', ()=>{
+    state.examIdx++; state.examAnswered=false; render();
+  });
+}
+
+/* ---------- CHEAT SHEET ---------- */
+function renderCheat(panel){
+  panel.innerHTML = `
+    <p class="eyebrow">Cheat Sheet</p>
+    <h2 class="title">Referensi kilat malam sebelum ujian</h2>
+
+    <div class="cheat-sec">
+      <h3>Administrative Distance</h3>
+      <table class="cheat">
+        <tr><th>Sumber Route</th><th>Distance default</th></tr>
+        <tr><td class="k">Connected</td><td>0</td></tr>
+        <tr><td class="k">Static</td><td>1</td></tr>
+        <tr><td class="k">eBGP</td><td>20</td></tr>
+        <tr><td class="k">OSPF</td><td>110</td></tr>
+        <tr><td class="k">RIP</td><td>120</td></tr>
+        <tr><td class="k">iBGP</td><td>200</td></tr>
+      </table>
+    </div>
+
+    <div class="cheat-sec">
+      <h3>Alur Firewall Chain</h3>
+      <table class="cheat">
+        <tr><th>Chain</th><th>Trafik untuk</th></tr>
+        <tr><td class="k">input</td><td>Menuju router itu sendiri</td></tr>
+        <tr><td class="k">forward</td><td>Lewat/di-routing oleh router</td></tr>
+        <tr><td class="k">output</td><td>Berasal dari router itu sendiri</td></tr>
+        <tr><td class="k">srcnat</td><td>Ubah alamat sumber (mis. masquerade)</td></tr>
+        <tr><td class="k">dstnat</td><td>Ubah alamat tujuan (mis. port forward)</td></tr>
+      </table>
+    </div>
+
+    <div class="cheat-sec">
+      <h3>Subnetting Cepat</h3>
+      <table class="cheat">
+        <tr><th>CIDR</th><th>Subnet mask</th><th>Usable host</th></tr>
+        <tr><td class="k">/30</td><td>255.255.255.252</td><td>2</td></tr>
+        <tr><td class="k">/29</td><td>255.255.255.248</td><td>6</td></tr>
+        <tr><td class="k">/28</td><td>255.255.255.240</td><td>14</td></tr>
+        <tr><td class="k">/27</td><td>255.255.255.224</td><td>30</td></tr>
+        <tr><td class="k">/26</td><td>255.255.255.192</td><td>62</td></tr>
+        <tr><td class="k">/25</td><td>255.255.255.128</td><td>126</td></tr>
+        <tr><td class="k">/24</td><td>255.255.255.0</td><td>254</td></tr>
+      </table>
+    </div>
+
+    <div class="cheat-sec">
+      <h3>Port &amp; Protokol Penting</h3>
+      <table class="cheat">
+        <tr><th>Layanan</th><th>Port</th></tr>
+        <tr><td class="k">Winbox</td><td>TCP 8291</td></tr>
+        <tr><td class="k">Telnet</td><td>TCP 23</td></tr>
+        <tr><td class="k">SSH</td><td>TCP 22</td></tr>
+        <tr><td class="k">HTTP / HTTPS (WebFig)</td><td>TCP 80 / 443</td></tr>
+        <tr><td class="k">FTP</td><td>TCP 21</td></tr>
+        <tr><td class="k">DNS</td><td>UDP/TCP 53</td></tr>
+        <tr><td class="k">NTP</td><td>UDP 123</td></tr>
+        <tr><td class="k">SNMP</td><td>UDP 161</td></tr>
+        <tr><td class="k">API / API-SSL</td><td>TCP 8728 / 8729</td></tr>
+      </table>
+    </div>
+
+    <div class="cheat-sec">
+      <h3>Perbandingan Tunnel</h3>
+      <table class="cheat">
+        <tr><th>Tunnel</th><th>Catatan singkat</th></tr>
+        <tr><td class="k">PPPoE</td><td>Umum dipakai ISP broadband, autentikasi user/password</td></tr>
+        <tr><td class="k">PPTP</td><td>Mudah dipakai, tapi enkripsi (MPPE) dianggap lemah</td></tr>
+        <tr><td class="k">L2TP/IPsec</td><td>L2TP + IPsec untuk enkripsi kuat</td></tr>
+        <tr><td class="k">SSTP</td><td>Lewat TCP 443, mudah tembus firewall ketat</td></tr>
+        <tr><td class="k">EoIP</td><td>Bridging L2 lewat jaringan L3 (proprietary MikroTik)</td></tr>
+      </table>
+    </div>
+
+    <div class="cheat-sec">
+      <h3>Standar Wireless</h3>
+      <table class="cheat">
+        <tr><th>Standar</th><th>Band</th><th>Kecepatan maks (teori)</th></tr>
+        <tr><td class="k">802.11b</td><td>2.4GHz</td><td>11 Mbps</td></tr>
+        <tr><td class="k">802.11g</td><td>2.4GHz</td><td>54 Mbps</td></tr>
+        <tr><td class="k">802.11a</td><td>5GHz</td><td>54 Mbps</td></tr>
+        <tr><td class="k">802.11n</td><td>2.4/5GHz</td><td>~300+ Mbps</td></tr>
+        <tr><td class="k">802.11ac</td><td>5GHz</td><td>~1300+ Mbps</td></tr>
+      </table>
+    </div>
+  `;
+}
+
+/* ============ CLOCK ============ */
+function tickClock(){
+  const el = document.getElementById('clock');
+  const d = new Date();
+  el.textContent = d.toLocaleTimeString('id-ID',{hour12:false});
+}
+setInterval(tickClock,1000);
+tickClock();
+
+/* ============ RESET ============ */
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  MODULES.forEach(m=>state.modStats[m.n]={attempted:0,correct:0});
+  state.quizPool=[]; state.flashList=[]; state.examPool=[]; state.examRunning=false;
+  state.streak=0; state.bestStreak=0;
+  if(state.examTimerId) clearInterval(state.examTimerId);
+  render();
+});
+
+/* ============ INIT ============ */
+setMode('home');
+</script>
+</body>
+</html>
